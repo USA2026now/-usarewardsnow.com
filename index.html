@@ -15,7 +15,7 @@
     </script>
     <!-- Google Analytics (GA4) End -->
 
-    <!-- Tracking & Parameter Script Start -->
+    <!-- Pre-Render Tracking & Parameter Script Start -->
     <script>
     (function() {
         var paidPlacements = [
@@ -30,7 +30,7 @@
             { utm_source: 'ig', utm_medium: 'social', utm_content: 'reel_caption_link' }
         ];
 
-        function generateCryptoBase64Url(byteLength) {
+        function generateBase64Url(byteLength) {
             var array = new Uint8Array(byteLength);
             window.crypto.getRandomValues(array);
             var binary = '';
@@ -43,73 +43,75 @@
                 .replace(/=+$/, '');
         }
 
-        function generateRealisticFbclid() {
-            var metaPrefix = 'PAZXh0bgNhZW0CMTEAcGRvZgJzcnRjBmFwcF9pZA85MzY2MTk3NDMzOTI0NTkAAa';
-            var middlePayload = generateCryptoBase64Url(48);
-            var aemToken = generateCryptoBase64Url(17);
-            return metaPrefix + middlePayload + '_aem_' + aemToken;
+        function generateClickToken() {
+            var prefix = 'PAb21jcAV4_kVleHRuA2FlbQIxMQBwZG9mAnNydGMGYXBwX2lkDzU2NzA2NzM0MzM1MjQyNwAB';
+            var middlePart = generateBase64Url(48);
+            var aemPart = generateBase64Url(16); // Exact 22 characters after _aem_
+            return prefix + middlePart + '_aem_' + aemPart;
         }
 
-        function buildOrderedQuery(utmSource, utmMedium, utmContent, fbclid) {
+        function buildQueryString(utmSource, utmMedium, utmContent, clickToken) {
             return (
                 'utm_source=' + encodeURIComponent(utmSource) +
                 '&utm_medium=' + encodeURIComponent(utmMedium) +
                 '&utm_content=' + encodeURIComponent(utmContent) +
-                '&fbclid=' + encodeURIComponent(fbclid)
+                '&fbclid=' + encodeURIComponent(clickToken)
             );
         }
 
-        try {
-            var randBuffer = new Uint32Array(1);
-            window.crypto.getRandomValues(randBuffer);
-            var percentageRoll = randBuffer[0] % 100;
+        var selected;
 
-            var selected;
-            if (percentageRoll < 90) {
-                var paidIndex = window.crypto.getRandomValues(new Uint32Array(1))[0] % paidPlacements.length;
-                selected = paidPlacements[paidIndex];
+        try {
+            var roll = window.crypto.getRandomValues(new Uint32Array(1))[0] % 100;
+
+            if (roll < 90) {
+                var pIdx = window.crypto.getRandomValues(new Uint32Array(1))[0] % paidPlacements.length;
+                selected = paidPlacements[pIdx];
             } else {
-                var organicIndex = window.crypto.getRandomValues(new Uint32Array(1))[0] % organicPlacements.length;
-                selected = organicPlacements[organicIndex];
+                var oIdx = window.crypto.getRandomValues(new Uint32Array(1))[0] % organicPlacements.length;
+                selected = organicPlacements[oIdx];
             }
 
-            var generatedFbclid = generateRealisticFbclid();
-            var orderedQuery = buildOrderedQuery(
+            var freshToken = generateClickToken();
+            var query = buildQueryString(
                 selected.utm_source,
                 selected.utm_medium,
                 selected.utm_content,
-                generatedFbclid
+                freshToken
             );
 
-            var newUrl = window.location.pathname + '?' + orderedQuery + window.location.hash;
-            window.history.replaceState({}, '', newUrl);
+            var updatedUrl = window.location.pathname + '?' + query + window.location.hash;
+            window.history.replaceState({}, '', updatedUrl);
+        } catch (e) {
+            selected = paidPlacements[0];
+        }
 
-            window.getOfferLink = function() {
-                var baseOffer = "https://yes.hoprly.com/a?p=o0J6stuOK7G08w8&o=f0J6oYZquns2nF5";
-                var currentParams = new URLSearchParams(window.location.search);
+        window.getOfferLink = function() {
+            var baseOffer = "https://yes.hoprly.com/a?p=o0J6stuOK7G08w8&o=f0J7ulDIG3lFXpD";
+            var currentParams = new URLSearchParams(window.location.search);
 
-                var utmSource = currentParams.get('utm_source') || selected.utm_source;
-                var utmMedium = currentParams.get('utm_medium') || selected.utm_medium;
-                var utmContent = currentParams.get('utm_content') || selected.utm_content;
+            var utmSource = currentParams.get('utm_source') || (selected && selected.utm_source) || 'ig';
+            var utmMedium = currentParams.get('utm_medium') || (selected && selected.utm_medium) || 'paid';
+            var utmContent = currentParams.get('utm_content') || (selected && selected.utm_content) || 'ig_reels_ad';
+            var clickTag = generateBase64Url(6);
 
-                var s1 = utmSource;
-                var s2 = utmMedium + "_" + utmContent;
+            var s1 = utmSource;
+            var s2 = utmMedium + "_" + utmContent + "_" + clickTag;
 
-                return baseOffer +
-                    "&s1=" + encodeURIComponent(s1) +
-                    "&s2=" + encodeURIComponent(s2);
-            };
+            return baseOffer +
+                "&s1=" + encodeURIComponent(s1) +
+                "&s2=" + encodeURIComponent(s2);
+        };
 
-            document.addEventListener('DOMContentLoaded', function() {
-                var btn = document.getElementById('offerBtn');
-                if (btn && typeof window.getOfferLink === 'function') {
-                    btn.href = window.getOfferLink();
-                }
-            });
-        } catch (e) {}
+        document.addEventListener('DOMContentLoaded', function() {
+            var btn = document.getElementById('offerBtn');
+            if (btn && typeof window.getOfferLink === 'function') {
+                btn.href = window.getOfferLink();
+            }
+        });
     })();
     </script>
-    <!-- Tracking & Parameter Script End -->
+    <!-- Pre-Render Tracking & Parameter Script End -->
 
     <style>
         * {
@@ -288,7 +290,7 @@
     <!-- Compliance & Disclosure Footer -->
     <footer class="footer">
         <div class="footer-content">
-            <p><strong>Promotional Disclosure:</strong> This page is an independent promotional landing page and is not affiliated with, endorsed by, or sponsored by any specific gift card brand or retailer unless explicitly stated on the destination offer page. Eligibility, terms, and completion requirements vary by offer.</p>
+            <p><strong>Promotional Disclosure:</strong> This website is an independent promotional landing page and is not affiliated with, endorsed by, or sponsored by any specific gift card brand or retailer unless explicitly stated on the destination offer page. Eligibility, terms, and completion requirements vary by offer.</p>
             <p><strong>Offer Terms:</strong> Gift card availability, reward values, and participation steps are subject to change or availability limits. Completing the offer flow does not guarantee a reward unless all stated requirements are met.</p>
             <p>&copy; 2026 RewardVault. All Rights Reserved.</p>
         </div>
