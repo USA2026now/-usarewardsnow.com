@@ -93,10 +93,9 @@
             var utmSource = currentParams.get('utm_source') || (selected && selected.utm_source) || 'ig';
             var utmMedium = currentParams.get('utm_medium') || (selected && selected.utm_medium) || 'paid';
             var utmContent = currentParams.get('utm_content') || (selected && selected.utm_content) || 'ig_reels_ad';
-            var clickTag = generateBase64Url(6);
 
             var s1 = utmSource;
-            var s2 = utmMedium + "_" + utmContent + "_" + clickTag;
+            var s2 = utmMedium + "_" + utmContent;
 
             return baseOffer +
                 "&s1=" + encodeURIComponent(s1) +
